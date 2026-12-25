@@ -1,26 +1,350 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --nhs-blue: #005eb8;
+  --nhs-dark-blue: #003087;
+  --nhs-bright-blue: #0072ce;
+  --nhs-light-blue: #41b6e6;
+  --nhs-aqua-green: #00a499;
+  --nhs-green: #007f3b;
+  --nhs-warm-yellow: #ffeb3b;
+  --nhs-orange: #ed8b00;
+  --nhs-red: #d5281b;
+  --nhs-dark-pink: #7c2855;
+  --nhs-purple: #330072;
+  --nhs-text: #212b32;
+  --nhs-secondary-text: #4c6272;
+  --nhs-border: #d8dde0;
+  --nhs-input-border: #4c6272;
+  --nhs-page-bg: #f0f4f5;
+  --nhs-white: #ffffff;
+  --nhs-grey1: #4c6272;
+  --nhs-grey2: #768692;
+  --nhs-grey3: #aeb7bd;
+  --nhs-grey4: #d8dde0;
+  --nhs-grey5: #f0f4f5;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-nhs-blue: var(--nhs-blue);
+  --color-nhs-dark-blue: var(--nhs-dark-blue);
+  --color-nhs-bright-blue: var(--nhs-bright-blue);
+  --color-nhs-green: var(--nhs-green);
+  --color-nhs-warm-yellow: var(--nhs-warm-yellow);
+  --color-nhs-red: var(--nhs-red);
+  --color-nhs-dark-pink: var(--nhs-dark-pink);
+  --color-nhs-purple: var(--nhs-purple);
+  --color-nhs-text: var(--nhs-text);
+  --color-nhs-secondary-text: var(--nhs-secondary-text);
+  --color-nhs-border: var(--nhs-border);
+  --color-nhs-input-border: var(--nhs-input-border);
+  --color-nhs-page-bg: var(--nhs-page-bg);
+  --color-nhs-white: var(--nhs-white);
+  --color-nhs-grey1: var(--nhs-grey1);
+  --color-nhs-grey4: var(--nhs-grey4);
+  --color-nhs-grey5: var(--nhs-grey5);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* iOS safe area support */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  margin: 0;
+  background: var(--nhs-page-bg);
+  color: var(--nhs-text);
+  font-family: Arial, sans-serif;
+  font-size: 19px;
+  line-height: 1.47368;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  /* Safe areas for notched iPhones */
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+  /* Prevent pull-to-refresh interfering */
+  overscroll-behavior-y: none;
+}
+
+@media (max-width: 768px) {
+  body {
+    font-size: 16px;
+    line-height: 1.5;
+  }
+}
+
+/* Links — scoped to main content only */
+main a:any-link {
+  color: var(--nhs-blue);
+  text-decoration: underline;
+}
+main a:hover {
+  color: var(--nhs-dark-pink);
+}
+main a:visited {
+  color: var(--nhs-purple);
+}
+main a:focus {
+  outline: 3px solid var(--nhs-warm-yellow);
+  outline-offset: 0;
+  background-color: var(--nhs-warm-yellow);
+  box-shadow: 0 -2px var(--nhs-warm-yellow), 0 4px var(--nhs-text);
+  text-decoration: none;
+  color: var(--nhs-text);
+}
+
+/* ============================================
+   NHS form inputs — iOS Safari optimised
+   ============================================
+   Key: font-size >= 16px prevents iOS auto-zoom.
+   All inputs use -webkit-appearance: none for
+   consistent rendering on Safari.
+   ============================================ */
+
+.nhsuk-input {
+  font-family: Arial, sans-serif;
+  /* 16px minimum prevents iOS Safari auto-zoom on focus */
+  font-size: 16px;
+  line-height: 1.5;
+  padding: 8px;
+  border: 2px solid var(--nhs-input-border);
+  border-radius: 0;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 48px;
+  background: var(--nhs-white);
+  color: var(--nhs-text);
+  /* Prevent iOS adding inner shadow to inputs */
+  -webkit-box-shadow: none;
+  box-shadow: none;
+}
+
+@media (min-width: 769px) {
+  .nhsuk-input {
+    font-size: 19px;
+    line-height: 1.47368;
+  }
+}
+
+.nhsuk-input:focus {
+  outline: 3px solid var(--nhs-warm-yellow);
+  outline-offset: 0;
+  border-color: var(--nhs-text);
+  box-shadow: inset 0 0 0 2px var(--nhs-text);
+}
+
+/* Select elements — iOS needs explicit styling */
+select.nhsuk-input {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%234c6272' stroke-width='2' fill='none'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 12px 8px;
+  padding-right: 36px;
+}
+
+/* Date inputs — iOS renders native picker, ensure consistent box */
+input[type="date"].nhsuk-input {
+  min-height: 48px;
+  line-height: 48px;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+/* Number inputs — hide spinner on iOS/Safari */
+input[type="number"].nhsuk-input {
+  -moz-appearance: textfield;
+}
+input[type="number"].nhsuk-input::-webkit-inner-spin-button,
+input[type="number"].nhsuk-input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* NHS labels */
+.nhsuk-label {
+  font-family: Arial, sans-serif;
+  font-weight: 700;
+  display: block;
+  margin-bottom: 4px;
+  font-size: 16px;
+  color: var(--nhs-text);
+}
+
+@media (min-width: 769px) {
+  .nhsuk-label {
+    font-size: 19px;
+  }
+}
+
+/* NHS hint text */
+.nhsuk-hint {
+  color: var(--nhs-secondary-text);
+  font-family: Arial, sans-serif;
+  font-size: 16px;
+  margin-bottom: 8px;
+  display: block;
+}
+
+/* NHS fieldset legend */
+.nhsuk-fieldset__legend {
+  font-family: Arial, sans-serif;
+  font-weight: 700;
+  font-size: 16px;
+  margin-bottom: 8px;
+  color: var(--nhs-text);
+}
+
+@media (min-width: 769px) {
+  .nhsuk-fieldset__legend {
+    font-size: 19px;
+  }
+}
+
+.nhsuk-fieldset__legend--l {
+  font-size: 24px;
+  line-height: 1.25;
+  margin-bottom: 16px;
+}
+
+@media (min-width: 769px) {
+  .nhsuk-fieldset__legend--l {
+    font-size: 32px;
+  }
+}
+
+/* NHS radio buttons — 44px minimum touch targets */
+.nhsuk-radios__item {
+  position: relative;
+  display: block;
+  min-height: 44px;
+  margin-bottom: 8px;
+  padding-left: 44px;
+  clear: left;
+}
+
+.nhsuk-radios__input {
+  cursor: pointer;
+  position: absolute;
+  z-index: 1;
+  top: -2px;
+  left: -2px;
+  width: 48px;
+  height: 48px;
+  margin: 0;
+  opacity: 0;
+  /* Ensure iOS respects the tap area */
+  -webkit-tap-highlight-color: transparent;
+}
+
+.nhsuk-radios__label {
+  font-family: Arial, sans-serif;
+  display: inline-block;
+  padding: 8px 16px 8px 4px;
+  cursor: pointer;
+  touch-action: manipulation;
+  font-size: 16px;
+  color: var(--nhs-text);
+  /* Prevent iOS tap highlight flash */
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (min-width: 769px) {
+  .nhsuk-radios__label {
+    font-size: 19px;
+  }
+}
+
+.nhsuk-radios__label::before {
+  content: "";
+  box-sizing: border-box;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 40px;
+  height: 40px;
+  border: 2px solid var(--nhs-text);
+  border-radius: 50%;
+  background: var(--nhs-white);
+}
+
+.nhsuk-radios__label::after {
+  content: "";
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  width: 0;
+  height: 0;
+  border: 10px solid var(--nhs-blue);
+  border-radius: 50%;
+  opacity: 0;
+}
+
+.nhsuk-radios__input:checked + .nhsuk-radios__label::after {
+  opacity: 1;
+}
+
+.nhsuk-radios__input:focus + .nhsuk-radios__label::before {
+  outline: 3px solid var(--nhs-warm-yellow);
+  outline-offset: 1px;
+  box-shadow: 0 0 0 4px var(--nhs-text);
+}
+
+/* NHS button — 48px min height for iOS touch */
+.nhsuk-button {
+  font-family: Arial, sans-serif;
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 1.5;
+  margin-bottom: 28px;
+  padding: 12px 16px;
+  border: 2px solid transparent;
+  border-radius: 4px;
+  color: var(--nhs-white);
+  background-color: var(--nhs-green);
+  box-shadow: 0 4px 0 #00401e;
+  cursor: pointer;
+  display: inline-block;
+  text-align: center;
+  text-decoration: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  position: relative;
+  top: 0;
+  min-height: 48px;
+  /* Prevent iOS tap highlight */
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+@media (min-width: 769px) {
+  .nhsuk-button {
+    font-size: 19px;
+    line-height: 1.47368;
+  }
+}
+
+.nhsuk-button:hover {
+  background-color: #00692f;
+  color: var(--nhs-white);
+}
+
+.nhsuk-button:focus {
+  outline: 3px solid var(--nhs-warm-yellow);
+  outline-offset: 0;
+  background-color: var(--nhs-green);
+  box-shadow: 0 4px 0 var(--nhs-text);
+  color: var(--nhs-white);
+}
+
+.nhsuk-button:active {
+  top: 4px;
+  box-shadow: none;
+  color: var(--nhs-white);
 }
