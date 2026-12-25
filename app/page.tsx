@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo, useEffect } from "react";
+import Link from "next/link";
 import {
   calculateShifts,
   getStatePensionAge,
@@ -136,7 +137,7 @@ export default function Home() {
       <nav className="mb-6 md:mb-10" aria-label="Breadcrumb">
         <ol className="flex list-none m-0 p-0 text-[16px]">
           <li className="inline-flex items-center">
-            <a href="/">Home</a>
+            <Link href="/">Home</Link>
             <svg
               className="mx-2 fill-nhs-secondary-text"
               xmlns="http://www.w3.org/2000/svg"

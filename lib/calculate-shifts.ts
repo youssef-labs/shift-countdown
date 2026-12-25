@@ -126,7 +126,7 @@ export function calculateTotalLeave(
   }
 
   // Calculate pro-rata for the partial first leave year
-  let nextLeaveYearStart = new Date(currentLeaveYearStart);
+  const nextLeaveYearStart = new Date(currentLeaveYearStart);
   nextLeaveYearStart.setFullYear(nextLeaveYearStart.getFullYear() + 1);
 
   while (cursor < endDate) {
@@ -246,7 +246,7 @@ function calculateDefaultLeave(
   }
 
   let cursor = new Date(today);
-  let nextLeaveYearStart = new Date(currentLeaveYearStart);
+  const nextLeaveYearStart = new Date(currentLeaveYearStart);
   nextLeaveYearStart.setFullYear(nextLeaveYearStart.getFullYear() + 1);
 
   const defaultEntitlement = getAnnualLeaveEntitlement(0); // 27 days + 8 BH
