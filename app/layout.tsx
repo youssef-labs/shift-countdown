@@ -12,7 +12,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "NHS Shift Countdown",
+  title: "Shift Countdown",
   description:
     "Calculate how many NHS shifts you have left until retirement",
   icons: {
@@ -20,22 +20,22 @@ export const metadata: Metadata = {
     apple: "/icon.svg",
   },
   openGraph: {
-    title: "NHS Shift Countdown",
+    title: "Shift Countdown",
     description:
       "Find out exactly how many NHS shifts you have remaining until retirement.",
-    siteName: "NHS Shift Countdown",
+    siteName: "Shift Countdown",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "NHS Shift Countdown",
+    title: "Shift Countdown",
     description:
       "Find out exactly how many NHS shifts you have remaining until retirement.",
   },
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "NHS Shifts",
+    title: "Shift Countdown",
   },
   formatDetection: {
     telephone: false,
