@@ -293,11 +293,9 @@ export function calculateShifts(
   let grossShifts: number;
 
   if (pattern.type === "fixed") {
-    const fullWeeks = Math.floor(totalDays / 7);
-    const remainingDays = totalDays % 7;
-    const shiftsFromFullWeeks = fullWeeks * pattern.shiftsPerWeek;
-    const shiftsFromRemaining = Math.min(remainingDays, pattern.shiftsPerWeek);
-    grossShifts = shiftsFromFullWeeks + shiftsFromRemaining;
+    // Spread the weekly shifts evenly over the days and round to the nearest
+    // whole shift, since we don't know which weekdays are worked.
+    grossShifts = Math.round((totalDays * pattern.shiftsPerWeek) / 7);
   } else {
     const cycleLength = pattern.daysOn + pattern.daysOff;
     const cycleStart = new Date(pattern.cycleStartDate);
