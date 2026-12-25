@@ -2,6 +2,8 @@
 
 A small web tool that estimates how many shifts someone working in the NHS has left before they retire.
 
+**Live site:** https://shift-countdown.vercel.app
+
 It is unofficial. It is not affiliated with, endorsed by or run by the NHS.
 
 ## What it does
