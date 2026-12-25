@@ -62,12 +62,14 @@ export function yearsOfServiceAt(nhsStartDate: Date, atDate: Date): number {
  * Calculate total leave days (annual leave + bank holidays) between today and
  * retirement, accounting for entitlement increasing as years of service grow.
  * Iterates year by year (April to March leave years).
+ * `now` defaults to the real current date; tests pass a fixed date.
  */
 export function calculateTotalLeave(
   nhsStartDate: Date,
-  retirementDate: Date
+  retirementDate: Date,
+  now: Date = new Date()
 ): { totalAnnualLeaveDays: number; totalBankHolidays: number } {
-  const today = new Date();
+  const today = new Date(now);
   today.setHours(0, 0, 0, 0);
   const endDate = new Date(retirementDate);
   endDate.setHours(0, 0, 0, 0);
@@ -189,9 +191,10 @@ export function formatDateUK(date: Date): string {
  * Uses minimum entitlement: 27 days annual leave + 8 bank holidays, pro-rated.
  */
 function calculateDefaultLeave(
-  retirementDate: Date
+  retirementDate: Date,
+  now: Date = new Date()
 ): { totalAnnualLeaveDays: number; totalBankHolidays: number } {
-  const today = new Date();
+  const today = new Date(now);
   today.setHours(0, 0, 0, 0);
   const endDate = new Date(retirementDate);
   endDate.setHours(0, 0, 0, 0);
@@ -239,9 +242,10 @@ export function calculateShifts(
   retirementDate: Date,
   pattern: ShiftPattern,
   nhsStartDate?: Date,
-  hoursPerShift: number = 7.5
+  hoursPerShift: number = 7.5,
+  now: Date = new Date()
 ): ShiftResult | null {
-  const today = new Date();
+  const today = new Date(now);
   today.setHours(0, 0, 0, 0);
 
   const endDate = new Date(retirementDate);
@@ -282,11 +286,11 @@ export function calculateShifts(
   let totalBankHolidays = 0;
 
   if (nhsStartDate) {
-    const leave = calculateTotalLeave(nhsStartDate, retirementDate);
+    const leave = calculateTotalLeave(nhsStartDate, retirementDate, today);
     totalAnnualLeaveDays = leave.totalAnnualLeaveDays;
     totalBankHolidays = leave.totalBankHolidays;
   } else {
-    const leave = calculateDefaultLeave(retirementDate);
+    const leave = calculateDefaultLeave(retirementDate, today);
     totalAnnualLeaveDays = leave.totalAnnualLeaveDays;
     totalBankHolidays = leave.totalBankHolidays;
   }
