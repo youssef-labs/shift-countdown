@@ -1,0 +1,305 @@
+export type ShiftPattern =
+  | { type: "fixed"; shiftsPerWeek: number }
+  | { type: "rota"; daysOn: number; daysOff: number; cycleStartDate: Date };
+
+export interface ShiftResult {
+  grossShifts: number;
+  totalAnnualLeaveDays: number;
+  totalBankHolidays: number;
+  netShifts: number;
+  totalDays: number;
+  totalWeeks: number;
+  estimatedHours: number;
+}
+
+export interface PensionAge {
+  years: number;
+  months: number;
+}
+
+export interface LeaveEntitlement {
+  annualLeaveDays: number;
+  bankHolidays: number;
+}
+
+const BANK_HOLIDAYS_PER_YEAR = 8;
+
+function daysBetween(a: Date, b: Date): number {
+  const msPerDay = 1000 * 60 * 60 * 24;
+  const utcA = Date.UTC(a.getFullYear(), a.getMonth(), a.getDate());
+  const utcB = Date.UTC(b.getFullYear(), b.getMonth(), b.getDate());
+  return Math.floor((utcB - utcA) / msPerDay);
+}
+
+/**
+ * NHS Agenda for Change annual leave entitlement (England).
+ * 0–4 years: 27 days + 8 bank holidays
+ * 5–9 years: 29 days + 8 bank holidays
+ * 10+ years: 33 days + 8 bank holidays
+ */
+export function getAnnualLeaveEntitlement(yearsOfService: number): LeaveEntitlement {
+  let annualLeaveDays: number;
+  if (yearsOfService >= 10) {
+    annualLeaveDays = 33;
+  } else if (yearsOfService >= 5) {
+    annualLeaveDays = 29;
+  } else {
+    annualLeaveDays = 27;
+  }
+  return { annualLeaveDays, bankHolidays: BANK_HOLIDAYS_PER_YEAR };
+}
+
+export function yearsOfServiceAt(nhsStartDate: Date, atDate: Date): number {
+  let years = atDate.getFullYear() - nhsStartDate.getFullYear();
+  const monthDiff = atDate.getMonth() - nhsStartDate.getMonth();
+  if (monthDiff < 0 || (monthDiff === 0 && atDate.getDate() < nhsStartDate.getDate())) {
+    years--;
+  }
+  return Math.max(0, years);
+}
+
+/**
+ * Calculate total leave days (annual leave + bank holidays) between today and
+ * retirement, accounting for entitlement increasing as years of service grow.
+ * Iterates year by year (April to March leave years).
+ */
+export function calculateTotalLeave(
+  nhsStartDate: Date,
+  retirementDate: Date
+): { totalAnnualLeaveDays: number; totalBankHolidays: number } {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const endDate = new Date(retirementDate);
+  endDate.setHours(0, 0, 0, 0);
+
+  const totalDays = daysBetween(today, endDate);
+  if (totalDays <= 0) return { totalAnnualLeaveDays: 0, totalBankHolidays: 0 };
+
+  // Work out the NHS leave years (April–March) that fall between now and retirement
+  let totalAnnualLeaveDays = 0;
+  let totalBankHolidays = 0;
+
+  // Start from the current leave year start (1 April of current year, or next if past)
+  let cursor = new Date(today);
+
+  // Find the start of the current leave year
+  const currentLeaveYearStart = new Date(today.getFullYear(), 3, 1); // 1 April
+  if (today < currentLeaveYearStart) {
+    // We're in the leave year that started last April
+    currentLeaveYearStart.setFullYear(currentLeaveYearStart.getFullYear() - 1);
+  }
+
+  // Calculate pro-rata for the partial first leave year
+  let nextLeaveYearStart = new Date(currentLeaveYearStart);
+  nextLeaveYearStart.setFullYear(nextLeaveYearStart.getFullYear() + 1);
+
+  while (cursor < endDate) {
+    const leaveYearEnd = nextLeaveYearStart < endDate ? nextLeaveYearStart : endDate;
+    const daysInThisPeriod = daysBetween(cursor, leaveYearEnd);
+    const leaveYearLength = daysBetween(
+      new Date(nextLeaveYearStart.getFullYear() - 1, 3, 1),
+      nextLeaveYearStart
+    );
+
+    // Years of service at the midpoint of this period
+    const yos = yearsOfServiceAt(nhsStartDate, cursor);
+    const entitlement = getAnnualLeaveEntitlement(yos);
+
+    // Pro-rata based on proportion of the leave year
+    const proportion = daysInThisPeriod / leaveYearLength;
+    totalAnnualLeaveDays += entitlement.annualLeaveDays * proportion;
+    totalBankHolidays += entitlement.bankHolidays * proportion;
+
+    cursor = new Date(nextLeaveYearStart);
+    nextLeaveYearStart.setFullYear(nextLeaveYearStart.getFullYear() + 1);
+  }
+
+  return {
+    totalAnnualLeaveDays: Math.round(totalAnnualLeaveDays),
+    totalBankHolidays: Math.round(totalBankHolidays),
+  };
+}
+
+/**
+ * UK State Pension age based on date of birth.
+ */
+export function getStatePensionAge(dob: Date): PensionAge {
+  const y = dob.getFullYear();
+  const m = dob.getMonth();
+  const d = dob.getDate();
+
+  if (y < 1960 || (y === 1960 && (m < 3 || (m === 3 && d < 6)))) {
+    return { years: 66, months: 0 };
+  }
+
+  const transitionStart = new Date(1960, 3, 6);
+  const transitionEnd = new Date(1961, 2, 6);
+
+  if (dob >= transitionStart && dob < transitionEnd) {
+    let extraMonths: number;
+    if (y === 1960) {
+      extraMonths = m - 3 + 1;
+      if (d < 6 && m > 3) {
+        extraMonths -= 1;
+      }
+    } else {
+      extraMonths = m + 10;
+      if (d < 6 && m > 0) {
+        extraMonths -= 1;
+      }
+    }
+    extraMonths = Math.max(1, Math.min(11, extraMonths));
+    return { years: 66, months: extraMonths };
+  }
+
+  const age68Start = new Date(1977, 3, 6);
+  if (dob < age68Start) {
+    return { years: 67, months: 0 };
+  }
+
+  return { years: 68, months: 0 };
+}
+
+export function formatPensionAge(age: PensionAge): string {
+  if (age.months === 0) return `${age.years}`;
+  return `${age.years} years and ${age.months} month${age.months > 1 ? "s" : ""}`;
+}
+
+export function getRetirementDate(
+  dob: Date,
+  ageYears: number,
+  ageMonths: number = 0
+): Date {
+  const ret = new Date(dob);
+  ret.setFullYear(ret.getFullYear() + ageYears);
+  ret.setMonth(ret.getMonth() + ageMonths);
+  return ret;
+}
+
+export function formatDateUK(date: Date): string {
+  return date.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+}
+
+/**
+ * Calculate default leave (no NHS start date known).
+ * Uses minimum entitlement: 27 days annual leave + 8 bank holidays, pro-rated.
+ */
+function calculateDefaultLeave(
+  retirementDate: Date
+): { totalAnnualLeaveDays: number; totalBankHolidays: number } {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const endDate = new Date(retirementDate);
+  endDate.setHours(0, 0, 0, 0);
+
+  const totalDays = daysBetween(today, endDate);
+  if (totalDays <= 0) return { totalAnnualLeaveDays: 0, totalBankHolidays: 0 };
+
+  let totalAnnualLeaveDays = 0;
+  let totalBankHolidays = 0;
+
+  const currentLeaveYearStart = new Date(today.getFullYear(), 3, 1);
+  if (today < currentLeaveYearStart) {
+    currentLeaveYearStart.setFullYear(currentLeaveYearStart.getFullYear() - 1);
+  }
+
+  let cursor = new Date(today);
+  let nextLeaveYearStart = new Date(currentLeaveYearStart);
+  nextLeaveYearStart.setFullYear(nextLeaveYearStart.getFullYear() + 1);
+
+  const defaultEntitlement = getAnnualLeaveEntitlement(0); // 27 days + 8 BH
+
+  while (cursor < endDate) {
+    const leaveYearEnd = nextLeaveYearStart < endDate ? nextLeaveYearStart : endDate;
+    const daysInThisPeriod = daysBetween(cursor, leaveYearEnd);
+    const leaveYearLength = daysBetween(
+      new Date(nextLeaveYearStart.getFullYear() - 1, 3, 1),
+      nextLeaveYearStart
+    );
+
+    const proportion = daysInThisPeriod / leaveYearLength;
+    totalAnnualLeaveDays += defaultEntitlement.annualLeaveDays * proportion;
+    totalBankHolidays += defaultEntitlement.bankHolidays * proportion;
+
+    cursor = new Date(nextLeaveYearStart);
+    nextLeaveYearStart.setFullYear(nextLeaveYearStart.getFullYear() + 1);
+  }
+
+  return {
+    totalAnnualLeaveDays: Math.round(totalAnnualLeaveDays),
+    totalBankHolidays: Math.round(totalBankHolidays),
+  };
+}
+
+export function calculateShifts(
+  retirementDate: Date,
+  pattern: ShiftPattern,
+  nhsStartDate?: Date,
+  hoursPerShift: number = 7.5
+): ShiftResult | null {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  const endDate = new Date(retirementDate);
+  endDate.setHours(0, 0, 0, 0);
+
+  const totalDays = daysBetween(today, endDate);
+  if (totalDays <= 0) return null;
+
+  const totalWeeks = Math.floor(totalDays / 7);
+  let grossShifts: number;
+
+  if (pattern.type === "fixed") {
+    const fullWeeks = Math.floor(totalDays / 7);
+    const remainingDays = totalDays % 7;
+    const shiftsFromFullWeeks = fullWeeks * pattern.shiftsPerWeek;
+    const shiftsFromRemaining = Math.min(remainingDays, pattern.shiftsPerWeek);
+    grossShifts = shiftsFromFullWeeks + shiftsFromRemaining;
+  } else {
+    const cycleLength = pattern.daysOn + pattern.daysOff;
+    const cycleStart = new Date(pattern.cycleStartDate);
+    cycleStart.setHours(0, 0, 0, 0);
+
+    const offsetFromCycleStart = daysBetween(cycleStart, today);
+    let shifts = 0;
+
+    for (let d = 0; d < totalDays; d++) {
+      const dayInCycle =
+        ((offsetFromCycleStart + d) % cycleLength + cycleLength) % cycleLength;
+      if (dayInCycle < pattern.daysOn) {
+        shifts++;
+      }
+    }
+    grossShifts = shifts;
+  }
+
+  // Calculate leave deductions
+  let totalAnnualLeaveDays = 0;
+  let totalBankHolidays = 0;
+
+  if (nhsStartDate) {
+    const leave = calculateTotalLeave(nhsStartDate, retirementDate);
+    totalAnnualLeaveDays = leave.totalAnnualLeaveDays;
+    totalBankHolidays = leave.totalBankHolidays;
+  } else {
+    const leave = calculateDefaultLeave(retirementDate);
+    totalAnnualLeaveDays = leave.totalAnnualLeaveDays;
+    totalBankHolidays = leave.totalBankHolidays;
+  }
+
+  const netShifts = Math.max(0, grossShifts - totalAnnualLeaveDays - totalBankHolidays);
+
+  return {
+    grossShifts,
+    totalAnnualLeaveDays,
+    totalBankHolidays,
+    netShifts,
+    totalDays,
+    totalWeeks,
+    estimatedHours: netShifts * hoursPerShift,
+  };
+}
