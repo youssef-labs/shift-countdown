@@ -463,7 +463,8 @@ export default function Home() {
                 of NHS service.
               </p>
               <p className="text-[16px] m-0 mb-1">
-                Your current annual leave entitlement is{" "}
+                The full-time annual leave entitlement at your length of
+                service is{" "}
                 <strong>
                   {leaveInfo.entitlement.annualLeaveDays} days
                 </strong>{" "}
@@ -471,7 +472,8 @@ export default function Home() {
                 <strong>
                   {leaveInfo.entitlement.bankHolidays} bank holidays
                 </strong>
-                .
+                . Yours is worked out in hours, in proportion to the hours
+                you work each week.
               </p>
               {leaveInfo.yos < 5 && (
                 <p className="text-[16px] text-nhs-secondary-text m-0">
@@ -533,10 +535,10 @@ export default function Home() {
               {formatNumber(result.totalAnnualLeaveDays + result.totalBankHolidays)}
             </p>
             <p className="text-nhs-secondary-text text-[16px] m-0">
-              Total leave days remaining
+              Shifts of leave remaining
             </p>
             <p className="text-nhs-secondary-text text-[14px] m-0 mt-2">
-              {formatNumber(result.totalAnnualLeaveDays)} annual leave + {formatNumber(result.totalBankHolidays)} bank holidays
+              {formatNumber(result.totalAnnualLeaveDays)} annual leave + {formatNumber(result.totalBankHolidays)} bank holidays, counted in shifts of your length
             </p>
           </div>
 
