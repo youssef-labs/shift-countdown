@@ -197,6 +197,30 @@ const cases: Case[] = [
   },
 ];
 
+// Extra checks added alongside code changes. These are NOT part of the
+// hand-worked eight above; the working is shown so it can be checked on paper.
+const extraCases: Case[] = [
+  // One whole leave year at five 12-hour shifts a week = 60 hours, over full time.
+  //   Leave is capped at the full-time entitlement, so the factor is 1, not 60/37.5.
+  //   annual leave 27 x 7.5 = 202.5 hours / 12 = 16.875 -> 17 shifts
+  //   bank holidays 8 x 7.5 = 60 hours / 12 = 5 shifts
+  //   shifts 365 x 5 / 7 = 260.71 -> 261,  261 - 17 - 5 = 239,  239 x 12 = 2868 hours
+  {
+    name: "Extra: over 37.5 hours a week earns no more than full-time leave",
+    today: "2026-04-01",
+    retireOn: "2027-04-01",
+    pattern: { shiftsPerWeek: 5 },
+    hoursPerShift: 12,
+    expected: {
+      grossShifts: 261,
+      annualLeaveDays: 17,
+      bankHolidays: 5,
+      netShifts: 239,
+      hours: 2868,
+    },
+  },
+];
+
 // ---------------------------------------------------------------------------
 // The runner (no need to edit below this line when adding cases)
 // ---------------------------------------------------------------------------
@@ -248,7 +272,7 @@ test("the table has at least one case", () => {
   assert.ok(cases.length > 0, "add a row to `cases`");
 });
 
-for (const c of cases) {
+for (const c of [...cases, ...extraCases]) {
   test(c.name, () => {
     assert.ok(Object.keys(c.expected).length > 0, "this case checks nothing: fill in `expected`");
 

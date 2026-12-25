@@ -320,8 +320,12 @@ export function calculateShifts(
     pattern.type === "fixed"
       ? pattern.shiftsPerWeek
       : (pattern.daysOn / (pattern.daysOn + pattern.daysOff)) * 7;
+  // Capped at full time: hours worked beyond 37.5 a week earn no extra leave.
   const basis: LeaveBasis = {
-    contractedHoursPerWeek: shiftsPerWeek * hoursPerShift,
+    contractedHoursPerWeek: Math.min(
+      shiftsPerWeek * hoursPerShift,
+      FULL_TIME_HOURS_PER_WEEK
+    ),
     hoursPerShift,
   };
 
