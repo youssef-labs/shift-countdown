@@ -1,10 +1,26 @@
 /**
  * Hand-worked test cases for the shift calculator.
  *
- * Each row in `cases` is one scenario worked out on paper. The runner below
- * feeds the inputs to the real calculation code and compares every figure
- * listed under `expected`. Nothing here is specific to one person: use
- * made-up dates that exercise the same rules.
+ * Each row in `cases` is one scenario worked out on paper from the Agenda for
+ * Change rules, independently of the code. The runner below feeds the inputs
+ * to the real calculation code and compares every figure listed under
+ * `expected`. All dates are made up; nothing here describes a real person.
+ *
+ * The rules the hand-worked answers assume:
+ *  - Days: the start date is counted, the end date is not.
+ *  - Shifts per week: days x shifts per week / 7, rounded to the nearest whole
+ *    shift. For a rota, count the "on" days.
+ *  - Leave is in hours. Annual leave hours = full-time days (27, 29 from
+ *    5 years' service, 33 from 10) x 7.5 x (weekly contracted hours / 37.5)
+ *    x share of the leave year. Bank holiday hours = 8 x 7.5 x the same factor
+ *    x the same share. Weekly contracted hours = shifts per week x hours per
+ *    shift (for a rota, average shifts per week x hours per shift).
+ *    Shifts of leave = leave hours / hours per shift.
+ *  - The leave year runs 1 April to 31 March. A range is split at 1 April, the
+ *    service rate is taken at the start of each piece, and rounding happens
+ *    once at the end, with a half rounding up.
+ *  - Shifts after leave = shifts before leave - annual leave - bank holidays.
+ *    Hours = shifts after leave x hours per shift.
  *
  * Run with:  npm test      (Node 22.18+ runs TypeScript directly, no extra installs)
  */
@@ -30,7 +46,9 @@ type Expected = {
   totalWeeks?: number;
   /** Shifts on the pattern before any leave is taken off */
   grossShifts?: number;
+  /** Annual leave, counted in shifts of this person's own length */
   annualLeaveDays?: number;
+  /** Bank holidays, counted in shifts of this person's own length */
   bankHolidays?: number;
   /** grossShifts minus annual leave minus bank holidays */
   netShifts?: number;
@@ -60,14 +78,8 @@ type Case = {
 };
 
 const cases: Case[] = [
-  // EXAMPLE ROW: proves the wiring works. Replace with the real cases.
-  // Two weeks, Monday 1 June to Monday 15 June 2026, five shifts a week.
-  //   14 days = 2 full weeks -> 2 x 5 = 10 shifts
-  //   leave year 1 Apr 2026 to 1 Apr 2027 is 365 days
-  //   annual leave 27 x 14/365 = 1.04 -> 1,  bank holidays 8 x 14/365 = 0.31 -> 0
-  //   net 10 - 1 - 0 = 9 shifts,  9 x 7.5 = 67.5 hours
   {
-    name: "EXAMPLE: two weeks at five shifts a week",
+    name: "Case 0: two weeks at five shifts a week",
     today: "2026-06-01",
     retireOn: "2026-06-15",
     pattern: { shiftsPerWeek: 5 },
@@ -80,6 +92,108 @@ const cases: Case[] = [
       netShifts: 9,
       hours: 67.5,
     },
+  },
+  {
+    name: "Case 1: crosses 1 April and moves from the 27-day to the 29-day rate there",
+    today: "2026-01-01",
+    retireOn: "2026-07-01",
+    pattern: { shiftsPerWeek: 5 },
+    nhsStart: "2021-03-28",
+    expected: {
+      totalDays: 181,
+      totalWeeks: 25,
+      grossShifts: 129,
+      annualLeaveDays: 14,
+      bankHolidays: 4,
+      netShifts: 111,
+      hours: 832.5,
+    },
+  },
+  {
+    name: "Case 2: one whole leave year at five shifts a week",
+    today: "2026-04-01",
+    retireOn: "2027-04-01",
+    pattern: { shiftsPerWeek: 5 },
+    expected: {
+      totalDays: 365,
+      totalWeeks: 52,
+      grossShifts: 261,
+      annualLeaveDays: 27,
+      bankHolidays: 8,
+      netShifts: 226,
+      hours: 1695,
+    },
+  },
+  {
+    name: "Case 3: rota of 4 on 4 off, 7.5-hour shifts",
+    today: "2026-06-01",
+    retireOn: "2026-06-29",
+    pattern: { daysOn: 4, daysOff: 4, cycleStart: "2026-06-01" },
+    hoursPerShift: 7.5,
+    expected: {
+      totalDays: 28,
+      totalWeeks: 4,
+      grossShifts: 16,
+      annualLeaveDays: 1,
+      bankHolidays: 0,
+      netShifts: 15,
+      hours: 112.5,
+    },
+  },
+  {
+    name: "Case 4: leap year, leave year of 366 days",
+    today: "2028-02-01",
+    retireOn: "2028-03-01",
+    pattern: { shiftsPerWeek: 5 },
+    expected: {
+      totalDays: 29,
+      totalWeeks: 4,
+      grossShifts: 21,
+      annualLeaveDays: 2,
+      bankHolidays: 1,
+      netShifts: 18,
+      hours: 135,
+    },
+  },
+  {
+    name: "Case 5: over 5 years of service, 29-day rate for a whole year",
+    today: "2026-04-01",
+    retireOn: "2027-04-01",
+    pattern: { shiftsPerWeek: 5 },
+    nhsStart: "2020-05-01",
+    expected: {
+      totalDays: 365,
+      totalWeeks: 52,
+      grossShifts: 261,
+      annualLeaveDays: 29,
+      bankHolidays: 8,
+      netShifts: 224,
+      hours: 1680,
+    },
+  },
+  {
+    name: "Case 6: part time on 11.5-hour shifts, leave in hours",
+    today: "2026-06-01",
+    retireOn: "2026-06-29",
+    pattern: { shiftsPerWeek: 3 },
+    hoursPerShift: 11.5,
+    expected: {
+      totalDays: 28,
+      totalWeeks: 4,
+      grossShifts: 12,
+      annualLeaveDays: 1,
+      bankHolidays: 0,
+      netShifts: 11,
+      hours: 126.5,
+    },
+  },
+  {
+    name: "Case 7: retirement date worked out from date of birth",
+    today: "2026-06-01",
+    dob: "2003-05-21",
+    retireAge: 60,
+    pattern: { shiftsPerWeek: 5 },
+    expected: { retirementDate: "2063-05-21" },
   },
 ];
 
